@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canvas Sketch Portrait</title>
+<style>
+  body {
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background-color: #2c2c2c;
+    font-family: sans-serif;
+  }
+  canvas {
+    background-color: #4a6fa5; /* The pillow/bed sheet color */
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  .label {
+    position: absolute;
+    bottom: 20px;
+    color: #888;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="portrait" width="400" height="500"></canvas>
+<div class="label">Rendered with JavaScript Canvas API</div>
+
+<script>
+  const canvas = document.getElementById('portrait');
+  const ctx = canvas.getContext('2d');
+
+  // --- PALETTE (Picked from your photo) ---
+  const colors = {
+    skin: '#dcbfa5',
+    skinShadow: '#c8a88d', // For neck/nose shadow
+    hair: '#151515',
+    shirt: '#0f0f0f',
+    lip: '#bf9681',
+    bg: '#4a6fa5'
+  };
+
+  // Helper function to act as our "Pen"
+  function drawPath(points, color, fill = true) {
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    
+    for (let i = 1; i < points.length; i++) {
+      const p = points[i];
+      if (p.cp1x !== undefined) {
+        // Cubic Bezier (complex curves)
+        ctx.bezierCurveTo(p.cp1x, p.cp1y, p.cp2x, p.cp2y, p.x, p.y);
+      } else if (p.cpx !== undefined) {
+        // Quadratic Curve (simple curves)
+        ctx.quadraticCurveTo(p.cpx, p.cpy, p.x, p.y);
+      } else {
+        // Straight line
+        ctx.lineTo(p.x, p.y);
+      }
+    }
+    
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    if (fill) ctx.fill();
+    else ctx.stroke();
+  }
+
+  // 1. DRAW THE ARM (Background layer)
+  // Your arm is behind your head, angled up
+  ctx.save();
+  ctx.translate(60, 120);
+  ctx.rotate(20 * Math.PI / 180);
+  ctx.fillStyle = colors.skin;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 70, 300, 30);
+  ctx.fill();
+  ctx.restore();
+
+  // 2. DRAW THE SHIRT
+  // Curved shoulders at the bottom
+  ctx.fillStyle = colors.shirt;
+  ctx.beginPath();
+  ctx.moveTo(50, 500); // Bottom left
+  ctx.quadraticCurveTo(60, 400, 120, 380); // Shoulder left
+  ctx.lineTo(280, 380); // Neckline area
+  ctx.quadraticCurveTo(340, 400, 350, 500); // Shoulder right
+  ctx.fill();
+
+
+  // 3. DRAW THE NECK
+  ctx.fillStyle = colors.skinShadow;
+  ctx.beginPath();
+  ctx.fillRect(165, 300, 70, 100);
+
+  // 4. DRAW THE FACE SHAPE (The Jawline)
+  // This is a complex shape: cheekbones to chin
+  ctx.fillStyle = colors.skin;
+  ctx.beginPath();
+  ctx.moveTo(130, 150); // Left temple
+  ctx.lineTo(130, 220); // Left cheek start
+  ctx.bezierCurveTo(130, 300, 160, 360, 200, 360); // Left jaw to chin
+  ctx.bezierCurveTo(240, 360, 270, 300, 270, 220); // Right jaw from chin
+  ctx.lineTo(270, 150); // Right temple
+  ctx.fill();
+
+
+  // 5. DRAW THE HAIR (Background Volume)
+  // This sits behind the ears slightly
+  ctx.fillStyle = colors.hair;
+  ctx.beginPath();
+  ctx.arc(200, 180, 95, Math.PI, 0); // Top dome
+  ctx.fill();
+
+
+  // 6. FACIAL FEATURES
+
+  // Brows (Thick and dark)
+  ctx.fillStyle = '#111';
+  // Left Brow
+  ctx.beginPath();
+  ctx.moveTo(145, 190);
+  ctx.quadraticCurveTo(160, 180, 185, 195);
+  ctx.lineTo(185, 200);
+  ctx.quadraticCurveTo(160, 190, 145, 200);
+  ctx.fill();
+  // Right Brow
+  ctx.beginPath();
+  ctx.moveTo(215, 195);
+  ctx.quadraticCurveTo(240, 180, 255, 190);
+  ctx.lineTo(255, 200);
+  ctx.quadraticCurveTo(240, 190, 215, 200);
+  ctx.fill();
+
+  // Eyes (Almond shape)
+  function drawEye(x, y) {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 15, y - 8, x + 30, y); // Top lid
+    ctx.quadraticCurveTo(x + 15, y + 8, x, y); // Bottom lid
+    ctx.fill();
+    
+    // Pupil
+    ctx.fillStyle = '#222';
+    ctx.beginPath();
+    ctx.arc(x + 15, y, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  drawEye(150, 215); // Left
+  drawEye(220, 215); // Right
+
+  // Nose (Shadow based, not outline)
+  ctx.fillStyle = colors.skinShadow;
+  ctx.beginPath();
+  ctx.moveTo(200, 215); // Bridge
+  ctx.lineTo(192, 260); // Left nostril flare
+  ctx.quadraticCurveTo(200, 270, 208, 260); // Tip
+  ctx.lineTo(200, 215);
+  ctx.fill();
+
+  // Mouth (Neutral/Slight smile)
+  ctx.strokeStyle = '#a6806a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(180, 300);
+  ctx.quadraticCurveTo(200, 305, 220, 300);
+  ctx.stroke();
+  
+  // Lower lip shadow
+  ctx.fillStyle = colors.skinShadow;
+  ctx.beginPath();
+  ctx.arc(200, 305, 10, 0, Math.PI, false);
+  ctx.fill();
+  
+  // Mustache shadow (Subtle)
+  ctx.fillStyle = "rgba(0,0,0,0.1)";
+  ctx.beginPath();
+  ctx.ellipse(200, 290, 25, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+
+  // 7. HAIR (Foreground / Bangs)
+  // This is the signature look: messy bangs falling over forehead
+  ctx.fillStyle = colors.hair;
+  ctx.beginPath();
+  ctx.moveTo(110, 180); // Start far left ear
+  // Big sweep across forehead
+  ctx.bezierCurveTo(110, 80, 290, 80, 290, 180); // Top shape
+  // Jagged bangs bottom
+  ctx.lineTo(290, 180);
+  ctx.lineTo(270, 210); // Strand 1
+  ctx.lineTo(250, 160); // Up
+  ctx.lineTo(230, 200); // Strand 2
+  ctx.lineTo(210, 160); // Up
+  ctx.lineTo(190, 210); // Strand 3 (Middle)
+  ctx.lineTo(170, 160); // Up
+  ctx.lineTo(150, 200); // Strand 4
+  ctx.lineTo(130, 160); // Up
+  ctx.lineTo(110, 180); // Close
+  ctx.fill();
+
+  // Add stray hairs for messy look
+  ctx.strokeStyle = colors.hair;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(200, 100);
+  ctx.quadraticCurveTo(210, 80, 220, 95); // Stray hair top
+  ctx.stroke();
+
+</script>
+</body>
+</html>
